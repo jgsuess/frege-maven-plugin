@@ -13,7 +13,7 @@ import java.util.List;
 
 @Mojo(
   name = "test-compile",
-  defaultPhase = LifecyclePhase.TEST_COMPILE,
+  defaultPhase = LifecyclePhase.GENERATE_TEST_SOURCES,
   requiresDependencyResolution = ResolutionScope.TEST
 )
 public class FregeTestCompileMojo extends AbstractFregeCompileMojo {
@@ -50,9 +50,14 @@ public class FregeTestCompileMojo extends AbstractFregeCompileMojo {
   @Override
   public List<File> getAllSourceDirectories() {
     List<File> sourceDirectories = new ArrayList<>();
-    for (File file : generatedTestSourcesDirectory.listFiles()) {
-      if (file.isDirectory()) {
-        sourceDirectories.add(file);
+    if (generatedTestSourcesDirectory.exists()) {
+      File[] files = generatedTestSourcesDirectory.listFiles();
+      if (files != null) {
+        for (File file : files) {
+          if (file.isDirectory()) {
+            sourceDirectories.add(file);
+          }
+        }
       }
     }
     if (testSourceDirectory.exists()) {

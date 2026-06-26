@@ -1,8 +1,5 @@
 package com.theoryinpractise.frege;
 
-import com.google.common.base.Function;
-import com.google.common.base.Joiner;
-import com.google.common.collect.FluentIterable;
 import org.apache.commons.exec.CommandLine;
 import org.apache.commons.exec.DefaultExecutor;
 import org.apache.commons.exec.ExecuteException;
@@ -31,6 +28,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 public abstract class AbstractFregeCompileMojo extends AbstractMojo {
 
@@ -53,6 +51,9 @@ public abstract class AbstractFregeCompileMojo extends AbstractMojo {
   protected Boolean make;
 
   @Parameter(defaultValue = "false")
+  protected Boolean greek;
+
+  @Parameter(defaultValue = "false")
   protected Boolean skipCompile;
 
   @Parameter(defaultValue = "false")
@@ -72,10 +73,7 @@ public abstract class AbstractFregeCompileMojo extends AbstractMojo {
 
     CommandLine cl = new CommandLine("java");
 
-    String cp = "";
-    for (Object classpathElement : getClassPathElements()) {
-      cp = cp + File.pathSeparator + classpathElement;
-    }
+    String cp = getClassPathElements().stream().collect(Collectors.joining(File.pathSeparator));
     cp = cp + File.pathSeparator + getOutputDirectory().getAbsolutePath();
 
     cl.addArgument("-cp").addArgument(cp);
@@ -102,6 +100,9 @@ public abstract class AbstractFregeCompileMojo extends AbstractMojo {
 
     if (verbose) {
       cl.addArgument("-v");
+    }
+    if (greek) {
+      cl.addArgument("-greek");
     }
     if (skipCompile) {
       cl.addArgument("-j");
@@ -141,20 +142,9 @@ public abstract class AbstractFregeCompileMojo extends AbstractMojo {
   }
 
   private String getSourcePath() {
-    List<File> sourceDirectories = getAllSourceDirectories();
-
-    String sourcePath =
-        FluentIterable.from(sourceDirectories)
-            .transform(
-                new Function<File, String>() {
-                  @Override
-                  public String apply(File input) {
-                    return input.getAbsolutePath();
-                  }
-                })
-            .join(Joiner.on(File.pathSeparator));
-
-    return sourcePath;
+    return getAllSourceDirectories().stream()
+        .map(File::getAbsolutePath)
+        .collect(Collectors.joining(File.pathSeparator));
   }
 
   public abstract List<File> getAllSourceDirectories();
@@ -162,11 +152,11 @@ public abstract class AbstractFregeCompileMojo extends AbstractMojo {
   protected Set<File> discoverSourceFiles(List<File> allSourceDirectories)
       throws MojoExecutionException {
 
-    if (allSourceDirectories.isEmpty()) return Collections.EMPTY_SET;
+    if (allSourceDirectories.isEmpty()) return Collections.emptySet();
 
     SourceInclusionScanner scanner = getSourceInclusionScanner(includeStale);
 
-    SourceMapping mapping = new SuffixMapping(".fr", new HashSet(Arrays.asList(".java")));
+    SourceMapping mapping = new SuffixMapping(".fr", new HashSet<>(Arrays.asList(".java")));
 
     scanner.addSourceMapping(mapping);
 
@@ -186,7 +176,7 @@ public abstract class AbstractFregeCompileMojo extends AbstractMojo {
 
   protected SourceInclusionScanner getSourceInclusionScanner(boolean includeStale) {
     return includeStale
-        ? new SimpleSourceInclusionScanner(Collections.singleton("**/*"), Collections.EMPTY_SET)
+        ? new SimpleSourceInclusionScanner(Collections.singleton("**/*"), Collections.emptySet())
         : new StaleSourceScanner(1024);
   }
 

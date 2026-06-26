@@ -13,7 +13,7 @@ import java.util.List;
 
 @Mojo(
   name = "compile",
-  defaultPhase = LifecyclePhase.COMPILE,
+  defaultPhase = LifecyclePhase.GENERATE_SOURCES,
   requiresDependencyResolution = ResolutionScope.COMPILE
 )
 public class FregeCompileMojo extends AbstractFregeCompileMojo {
@@ -47,9 +47,14 @@ public class FregeCompileMojo extends AbstractFregeCompileMojo {
   @Override
   public List<File> getAllSourceDirectories() {
     List<File> sourceDirectories = new ArrayList<>();
-    for (File file : generatedSourcesDirectory.listFiles()) {
-      if (file.isDirectory()) {
-        sourceDirectories.add(file);
+    if (generatedSourcesDirectory.exists()) {
+      File[] files = generatedSourcesDirectory.listFiles();
+      if (files != null) {
+        for (File file : files) {
+          if (file.isDirectory()) {
+            sourceDirectories.add(file);
+          }
+        }
       }
     }
     if (sourceDirectory.exists()) {
